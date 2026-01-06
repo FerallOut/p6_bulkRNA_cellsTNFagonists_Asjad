@@ -1,0 +1,479 @@
+---
+title: "Create report app"
+author: "Tim Filla"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    number_sections: true
+    toc: true
+    toc_depth: 2
+    toc_float: true       # Floating TOC enabled
+    toc_float_position: "top"  # Position it on the right side of the page
+    toc_float_delay: 0    # No delay before TOC appears
+    toc_float_scope: "page"  # Apply floating TOC for the whole page
+params:
+  complete_data: NA
+---
+
+
+```{r setup, include=FALSE,results='hide'}
+knitr::opts_chunk$set(warning = FALSE, message = FALSE,echo=FALSE) 
+library(DiagrammeR)
+library(kableExtra)
+library(DT)
+library(knitr)
+library(forcats)
+```
+
+
+```{R, include=F,results='hide'}
+#setwd(params$folder_path)
+```
+
+# Main Analysis Report
+
+## Overview
+
+This report covers various analyses performed on the dataset.Possible analysis in the app are differential gene expression analysis, overrepresentation analysis, gene set enrichment analysis.
+
+
+```{R, include=F,results='hide'}
+complete_data<-params$complete_data
+#complete_data <- readRDS("C:/Users/filtim02/Downloads/complete_data_20250328_112119.rds")
+metadata<-complete_data$metadata
+metadata$raw_data[[1]]$deg
+plotdata<-complete_data$plot_data
+daten_complete<-data.frame(matrix("",100,8))
+colnames(daten_complete)<-c('Raw_Data','Normalization','DEG_Analysis','Filtering','OR_Analysis','GSEA_Analysis','ssGSEA_Analysis','GOAT_Analysis')
+zaehler<-1
+for(j in seq_along(metadata$raw_data)){
+  if(length(metadata$raw_data[[j]]$goat)>0){
+    for(i in metadata$raw_data[[j]]$goat$goat_name){
+      daten_complete$GOAT_Analysis[zaehler]<-i
+      daten_complete$DEG_Analysis[zaehler]<-metadata$GOAT$complete$deg_analysis[which(metadata$GOAT$complete$name==i)]
+      daten_complete$Normalization[zaehler]<-metadata$deg$complete$normalized.dataset[which(metadata$deg$complete$name==daten_complete$DEG_Analysis[zaehler])]
+      daten_complete$Raw_Data[zaehler]<-names(metadata$raw_data)[j]
+      zaehler<-zaehler+1
+    }
+  }
+  if(length(metadata$raw_data[[j]]$or)>0){
+    for(i in metadata$raw_data[[j]]$or$or_name){
+      daten_complete$OR_Analysis[zaehler]<-i
+      if(metadata$OR$complete$deg_analysis[which(metadata$OR$complete$name==i)]%in%metadata$raw_data[[j]]$filtering){
+        daten_complete$Filtering[zaehler]<-metadata$OR$complete$deg_analysis[which(metadata$OR$complete$name==i)]
+        daten_complete$DEG_Analysis[zaehler]<-metadata$deg$complete$original_deg[which(metadata$deg$complete$name == daten_complete$Filtering[zaehler])]
+        daten_complete$Normalization[zaehler]<-metadata$deg$complete$normalized.dataset[which(metadata$deg$complete$name==daten_complete$DEG_Analysis[zaehler])]    
+        }
+      else{
+        daten_complete$DEG_Analysis[zaehler]<-metadata$OR$complete$deg_analysis[which(metadata$OR$complete$name==i)]
+        daten_complete$Normalization[zaehler]<-metadata$deg$complete$normalized.dataset[which(metadata$deg$complete$name==daten_complete$DEG_Analysis[zaehler])]
+      }
+      daten_complete$Raw_Data[zaehler]<-names(metadata$raw_data)[j]
+      zaehler<-zaehler+1
+    }
+  }
+  if(length(metadata$raw_data[[j]]$gsea)>0){
+    for(i in metadata$raw_data[[j]]$gsea$gsea_name){
+      daten_complete$GSEA_Analysis[zaehler]<-i
+      daten_complete$DEG_Analysis[zaehler]<-metadata$GSEA$complete$deg_analysis[which(metadata$GSEA$complete$name==i)]
+      daten_complete$Normalization[zaehler]<-metadata$deg$complete$normalized.dataset[which(metadata$deg$complete$name==daten_complete$DEG_Analysis[zaehler])]
+      daten_complete$Raw_Data[zaehler]<-names(metadata$raw_data)[j]
+      zaehler<-zaehler+1
+    }
+  }
+    if(length(metadata$raw_data[[j]]$ssgsea)>0){
+    for(i in metadata$raw_data[[j]]$ssgsea$ssgsea_name){
+      daten_complete$ssGSEA_Analysis[zaehler]<-i
+      daten_complete$Normalization[zaehler]<-metadata$ssgsea$complete$normalized_data[which(metadata$ssgsea$complete$name==i)]
+      daten_complete$Raw_Data[zaehler]<-names(metadata$raw_data)[j]
+      zaehler<-zaehler+1
+    }
+  }
+  if(length(metadata$raw_data[[j]]$deg)>0){
+    for(i in metadata$raw_data[[j]]$deg$deg_name){
+      if(any(daten_complete$DEG_Analysis==i))next
+      daten_complete$DEG_Analysis[zaehler]<-metadata$deg$complete$name[which(metadata$deg$complete$name==i)]
+      daten_complete$Normalization[zaehler]<-metadata$deg$complete$normalized.dataset[which(metadata$deg$complete$name==daten_complete$DEG_Analysis[zaehler])]
+      daten_complete$Raw_Data[zaehler]<-names(metadata$raw_data)[j]
+      zaehler<-zaehler+1
+    }
+  }
+
+}
+daten_complete<-daten_complete[which(daten_complete$Raw_Data!=""),]
+```
+
+```{R, include=F}
+daten_complete_raw<-daten_complete
+daten_complete<-daten_complete_raw
+# Sanitize node names to be Graphviz-compatible
+sanitize_name <- function(name) {
+  gsub("[^a-zA-Z0-9_]", "_", name)
+}
+
+#daten_complete[] <- lapply(daten_complete, sanitize_name)
+
+# Add Links
+# Remove empty entries
+daten_complete <- daten_complete[rowSums(daten_complete != "") > 0, ]
+```
+
+
+
+```{r, echo=FALSE,include = T}
+# You need this code to conduct the magic dependences attaching...
+    datatable(
+      daten_complete_raw,
+      options = list(pageLength = 50, searchHighlight = TRUE,dom = 'Bfrtip'),extensions="Buttons"
+      )
+```
+
+
+```{r echo=FALSE, results='asis'}
+# Chapters for Unique Entries
+
+# Raw Data Chapters
+# Loop through unique Raw Data entries, excluding empty values
+raw_data <- unique(daten_complete$Raw_Data)
+raw_data <- raw_data[raw_data != ""] # Remove empty entries
+if(length(raw_data)>0){
+  cat("\n\n# Raw Data \n\n")
+  for (i in raw_data) {
+  # Create a new section for each Raw Data entry
+  cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+  # Add placeholder content for the Raw Data entry
+  cat(paste("\n\n### data table\n\n"))
+  cat(knit_print(datatable(
+        complete_data$raw_data[[i]],
+        options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+  buttons = c('csv','xlsx')),extensions="Buttons"
+      )))
+}
+}
+```
+
+```{r norm data ,echo=FALSE, results='asis',fig.width=10,fig.height=10}
+# Normalization Chapters
+# Loop through unique Normalization entries, excluding empty values
+norm_data <- unique(daten_complete$Normalization)
+norm_data <- norm_data[norm_data != ""] # Remove empty entries
+if(length(norm_data)>0){
+cat("\n# Normalization {.tabset .tabset-pill} \n\n")
+cat("\n## Summary {.tabset .tabset-pill} \n\n")
+      print(
+      kable(complete_data$metadata$dataset$complete, format = "html", 
+            col.names = colnames(complete_data$metadata$dataset$complete),
+            caption = "") %>%
+        kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+    )
+for (i in norm_data) {
+  # Create a new section for each Normalization entry
+  cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+  cat("\n\n### Data table\n\n")
+  if(class(complete_data$normalized_data_value[[i]])=="DGEList"){
+          cat(knit_print(datatable(
+        complete_data$normalized_data_value[[i]]$counts,
+        options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+  buttons = c('csv','xlsx')),extensions="Buttons"
+      )))
+  }
+  else{
+      cat(knit_print(datatable(
+        as.data.frame(SummarizedExperiment::assays(complete_data$normalized_data_value[[i]])[[1]]),
+        options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+  buttons = c('csv','xlsx')),extensions="Buttons"
+      )))
+  }
+  if(length(plotdata$datasets[[i]])>0){
+  cat("\n\n### figures {.tabset .tabset-pill}\n\n")
+  for(z in names(plotdata$datasets[[i]])){
+      cat(paste("\n\n#### ",z," \n\n",sep=""))
+    print(plotdata$datasets[[i]][[z]])
+  }
+  }
+}
+}
+```
+```{r ssGSEA ,echo=FALSE, results='asis'}
+# GSEA Analysis Chapters
+# Loop through unique GSEA Analysis entries, excluding empty values
+ssgsea_data <- unique(daten_complete$ssGSEA_Analysis)
+ssgsea_data <- ssgsea_data[ssgsea_data != ""] # Remove empty entries
+if(length(ssgsea_data)>0){
+  cat("\n\n# ssGSEA Analysis {.tabset .tabset-pill}\n\n")
+  cat("\n## Summary {.tabset .tabset-pill}\n\n")
+  print(
+    kable(complete_data$metadata$ssgsea$complete, format = "html", 
+          col.names = colnames(complete_data$metadata$ssgsea$complete),
+          caption = "") %>%
+      kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+  )
+  for (i in ssgsea_data){
+    # Create a new section for each ssGSEA Analysis entry
+    cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+    cat("### result table \n\n")
+    
+    cat(knit_print(datatable(
+      as.data.frame(topTable(complete_data$ssgsea[[i]], coef=2, n=Inf)),
+      options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+                     buttons = c('csv','xlsx')),extensions="Buttons",rownames=T
+    )))
+    cat("\n\n### scores \n\n")
+    cat(knit_print(datatable(
+      complete_data$sgsea[[i]],
+      options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+                     buttons = c('csv','xlsx')),extensions="Buttons",rownames=T
+    )))
+    
+  if(length(plotdata$ssgsea[[i]])>0){
+  cat("\n\n### figures {.tabset .tabset-pill}\n\n")
+  for(z in names(plotdata$ssgsea[[i]])){
+      cat(paste("\n\n#### ",z," \n\n",sep=""))
+    print(plotdata$ssgsea[[i]][[z]])
+  }
+  }
+  }
+}
+```
+
+
+```{r deg ,echo=FALSE, results='asis',fig.height=12,fig.width=10}
+# Loop through unique DEG Analysis entries, excluding empty values
+deg_data <- unique(daten_complete_raw$DEG_Analysis)
+deg_data <- deg_data[deg_data != ""] # Remove empty entries
+
+if(length(deg_data)>0){
+cat("\n# DEG Analysis {.tabset .tabset-pill}\n\n")
+cat("\n## Summary {.tabset .tabset-pill}\n\n")
+      print(
+      kable(complete_data$metadata$deg$complete, format = "html", 
+            col.names = colnames(complete_data$metadata$deg$complete),
+            caption = "") %>%
+        kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+    )
+for (i in deg_data) {
+  # Create a new section for each DEG Analysis entry
+cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+cat("For a p value threshold of 0.05 and a |foldchange| cutoff of 1.5 a total of ",length(which(complete_data$deg_results[[i]]$logFC > log2(1.5) & complete_data$deg_results[[i]]$FDR<0.05))," genes were upregulated, ",length(which(complete_data$deg_results[[i]]$logFC < -log2(1.5) & complete_data$deg_results[[i]]$FDR<0.05)) ," were downregulated and ",length(which(abs(complete_data$deg_results[[i]]$logFC) < log2(1.5) | complete_data$deg_results[[i]]$FDR>=0.05))," did not pass these thresholds.")
+  
+  cat("\n\n### result table\n\n")
+  
+      cat(knit_print(datatable(
+        complete_data$deg_results[[i]],
+        options = list(pageLength = 20, searchHighlight = TRUE,dom = 'Bfrtip',
+  buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+      )))
+  if(length(plotdata$deg[[i]])>0){
+  cat("\n\n### figures {.tabset .tabset-pill}\n\n")
+  for(z in names(plotdata$deg[[i]])){
+      cat(paste("\n\n#### ",z," \n\n",sep=""))
+    print(plotdata$deg[[i]][[z]])
+  }
+  }
+}
+}
+```
+
+```{r pathway ,echo=FALSE, results='asis',fig.width=12,fig.height=8}
+# Filtering Chapters
+# Loop through unique Filtering entries, excluding empty values
+# Loop through unique OR Analysis entries, excluding empty values
+or_data <- unique(daten_complete_raw$OR_Analysis)
+or_data <- or_data[or_data != ""] # Remove empty entries
+
+if(length(or_data)>0){
+  cat("\n\n# OR Analysis Chapters {.tabset .tabset-pill} \n\n")
+  cat("\n## Summary {.tabset .tabset-pill}\n\n")
+      print(
+      kable(complete_data$metadata$OR$complete, format = "html", 
+            col.names = colnames(complete_data$metadata$OR$complete),
+            caption = "") %>%
+        kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+      )
+for (i in or_data) {
+  # Create a new section for each OR Analysis entry
+    cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+  if(metadata$deg[[metadata$OR[[i]]$deg_analysis]]$filtering=="Yes"){
+      cat("\n\n### result table\n\n")
+      cat(knit_print(datatable(
+        complete_data$or_results[[i]]@result,
+        options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+        lengthMenu = c(5, 10, 25, 50, 100),buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+      )))
+      cat("\n\n### filtering information\n\n")
+      
+      table_data <- metadata$deg[[metadata$OR[[i]]$deg_analysis]][, c("original_deg", "filtering_pvalue", "filtering_logFC")]
+      print(
+      kable(table_data, format = "html", 
+            col.names = c("Original DEG", "Filtering P-Value", "Filtering LogFC"),
+            caption = "Filtering Values") %>%
+        kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+    )
+    cat("\n\n### filtered dataset\n\n")
+
+      cat(knit_print(datatable(
+        complete_data$deg_results[[metadata$OR[[i]]$deg_analysis]],
+        options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+  buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+      )))
+  }
+  else{
+    cat("\n\n### result table\n\n")
+      cat(knit_print(datatable(
+        complete_data$or_results[[i]]@result,
+        options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+  buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+      )))
+  }
+  if(length(plotdata$go[[i]])>0){
+  cat("\n\n### figures {.tabset .tabset-pill}\n\n")
+  for(z in names(plotdata$go[[i]])){
+      cat(paste("\n\n#### ",z," \n\n",sep=""))
+    print(plotdata$go[[i]][[z]])
+  }
+  }
+}
+}
+```
+
+```{r GSEA ,echo=FALSE, results='asis',fig.width=8,fig.height=8}
+# GSEA Analysis Chapters
+# Loop through unique GSEA Analysis entries, excluding empty values
+gsea_data <- unique(daten_complete$GSEA_Analysis)
+gsea_data <- gsea_data[gsea_data != ""] # Remove empty entries
+if(length(gsea_data)>0){
+cat("\n\n# GSEA Analysis {.tabset .tabset-pill}\n\n")
+cat("\n## Summary {.tabset .tabset-pill}\n\n")
+    print(
+    kable(complete_data$metadata$GSEA$complete, format = "html", 
+          col.names = colnames(complete_data$metadata$GSEA$complete),
+          caption = "") %>%
+      kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+    )
+for (i in gsea_data){
+  # Create a new section for each GSEA Analysis entry
+  cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+  cat("### result table \n\n")
+  
+      cat(knit_print(datatable(
+    complete_data$gsea_results[[i]]@result,
+    options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+  )))
+    if(length(plotdata$gsea[[i]])>0){
+  cat("\n\n### figures {.tabset .tabset-pill}\n\n")
+  for(z in names(plotdata$gsea[[i]])){
+      cat(paste("\n\n#### ",z," \n\n",sep=""))
+      print(plotdata$gsea[[i]][[z]])
+  }
+  }
+}
+}
+```
+
+```{r GOAT, echo=FALSE, results='asis',fig.width=8,fig.height=8}
+# GOAT Analysis Chapters
+# Loop through unique GOAT Analysis entries, excluding empty values
+goat_data <- unique(daten_complete$GOAT_Analysis)
+goat_data <- goat_data[goat_data != ""] # Remove empty entries
+
+if(length(goat_data)>0){
+cat("\n\n# GOAT Analysis {.tabset .tabset-pill}\n\n")
+cat("\n## Summary {.tabset .tabset-pill}\n\n")
+    print(
+    kable(complete_data$metadata$GOAT$complete, format = "html", 
+          col.names = colnames(complete_data$metadata$GOAT$complete),
+          caption = "") %>%
+      kableExtra::kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE)
+    )
+for (i in goat_data) {
+  # Create a new section for each GOAT Analysis entry
+  # Add placeholder content for the GOAT Analysis entry
+  Outdat<-sapply(1:ncol(complete_data$goat_results[[i]]),function(z){
+    if(any(class(as.data.frame(complete_data$goat_results[[i]])[,z])=="list")){
+      return(unlist(lapply(as.data.frame(complete_data$goat_results[[i]])[,z],function(p){
+        return(paste(p,collapse=","))
+      })))
+    }
+    if(!all(is.na(as.numeric(as.data.frame(complete_data$goat_results[[i]])[,z])))){
+      return(as.numeric(as.data.frame(complete_data$goat_results[[i]])[,z]))
+    }
+    else{
+      return(as.character(as.data.frame(complete_data$goat_results[[i]])[,z]))
+    }
+  })
+  colnames(Outdat)<-colnames(as.data.frame(complete_data$goat_results[[i]]))
+  Outdat<-as.data.frame(Outdat)
+  Outdat$genes<-substring(Outdat$genes,1,20)
+  Outdat$genes_signif<-substring(Outdat$genes_signif,1,20)
+  Outdat<-Outdat[,-c(which(colnames(Outdat)%in%c("source_version")))]
+  cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+  cat("\n\n### result table \n\n")
+  cat(knit_print(datatable(
+    Outdat,
+    options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+buttons = c('csv','xlsx')),extensions="Buttons"
+  )))
+  
+  if(length(plotdata$goat[[i]])>0){
+  cat("\n\n### figures {.tabset .tabset-pill}\n\n")
+  for(z in names(plotdata$goat[[i]])){
+      cat(paste("\n\n#### ",z," \n\n",sep=""))
+    print(plotdata$goat[[i]][[z]])
+  }
+  }
+}
+}
+
+```
+
+```{r visse ,echo=FALSE, results='asis',fig.width=12,fig.height=12}
+# GSEA Analysis Chapters
+# Loop through unique GSEA Analysis entries, excluding empty values
+visse_data <- unique(names(complete_data$visse_results))
+if(length(visse_data)>0){
+cat("\n\n# visse Results {.tabset .tabset-pill}\n\n")
+for (i in visse_data){
+  # Create a new section for each ssGSEA Analysis entry
+  cat(paste("\n\n## ", i,"  {.tabset .tabset-pill} \n\n",sep=""))
+  
+  cat("\n\n### metadata \n\n")
+    cat(knit_print(datatable(
+    complete_data$visse_results[[i]]$metadata,
+    options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+  )))
+    
+  cat("\n\n### Cluster table {.tabset .tabset-pill}\n\n")
+  cat("\n\n#### complete \n\n")
+  cat(knit_print(datatable(
+    complete_data$visse_results[[i]]$data$cluster_pathway,
+    options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+  )))
+  for(z in unique(complete_data$visse_results[[i]]$data$cluster_pathway$cluster)){
+      cat(paste("\n\n#### cluster ",z," \n\n",sep=""))
+      cat(knit_print(datatable(
+    complete_data$visse_results[[i]]$data$cluster_pathway[which( complete_data$visse_results[[i]]$data$cluster_pathway$cluster==z),],
+    options = list(pageLength = 10, searchHighlight = TRUE,dom = 'Bfrtip',
+buttons = c('csv','xlsx')),extensions="Buttons",rownames=F
+  )))
+  }
+  cat("\n\n### plots {.tabset .tabset-pill}\n\n")
+  cat("\n\n#### network plot\n\n")
+  print(complete_data$visse_results[[i]]$plots$sub_graph)
+  cat("\n\n#### genestat\n\n")
+  print(complete_data$visse_results[[i]]$plots$genestat)
+  cat("\n\n#### word cloud\n\n")
+  print(complete_data$visse_results[[i]]$plots$word_cl_name)
+  cat("\n\n#### word cloud short name\n\n")
+  print(complete_data$visse_results[[i]]$plots$word_cl_short)
+  cat("\n\n#### protein interaction\n\n")
+  print(complete_data$visse_results[[i]]$plots$protein)
+}
+}
+```
+
+```{R sessioninfo, include=T}
+sessionInfo()
+```
